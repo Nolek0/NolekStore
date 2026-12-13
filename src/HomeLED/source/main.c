@@ -11,6 +11,7 @@
 
 static bool g_on = false;
 static int  g_level = 15; // intensite 1..15 (15 = 100%)
+static bool g_test = false; // motif "respiration" de test
 
 static void load_state(void) {
     FILE *f = fopen(CFG_FILE, "r");
@@ -38,11 +39,41 @@ static Result g_last_rc = 0;
 static char g_diag[8][96];
 static int g_ndiag = 0;
 
+// Essaie les differentes facons d'envoyer le motif. Certaines manettes
+// (dont la touche HOME integree de la Switch Lite) n'acceptent que la
+// version avec timeout, apparue avec le firmware 9.0.0.
+static Result send_pattern(const HidsysNotificationLedPattern *pat, HidsysUniquePadId id, const char **method) {
+    static const u64 timeouts[] = {
+        365ULL * 24 * 3600 * 1000000000ULL,  // 1 an
+        24ULL * 3600 * 1000000000ULL,        // 24 h
+        3600ULL * 1000000000ULL,             // 1 h
+    };
+    static const char *names[] = {"timeout 1 an", "timeout 24 h", "timeout 1 h"};
+    Result rc = 0;
+    for (int t = 0; t < 3; t++) {
+        rc = hidsysSetNotificationLedPatternWithTimeout(pat, id, timeouts[t]);
+        if (R_SUCCEEDED(rc)) { *method = names[t]; return rc; }
+    }
+    Result rc2 = hidsysSetNotificationLedPattern(pat, id);
+    if (R_SUCCEEDED(rc2)) { *method = "sans timeout"; return rc2; }
+    return rc;
+}
+
 static int apply(void) {
     HidsysNotificationLedPattern pattern;
     memset(&pattern, 0, sizeof(pattern)); // tout a 0 = LED eteinte
 
-    if (g_on) {
+    if (g_test) {
+        // Motif de l'exemple officiel libnx : respiration lente.
+        pattern.baseMiniCycleDuration = 0x8;
+        pattern.totalMiniCycles = 0x2;
+        pattern.totalFullCycles = 0x0;
+        pattern.startIntensity = 0x2;
+        pattern.miniCycles[0].ledIntensity = 0xF;
+        pattern.miniCycles[0].transitionSteps = 0xF;
+        pattern.miniCycles[1].ledIntensity = 0x2;
+        pattern.miniCycles[1].transitionSteps = 0xF;
+    } else if (g_on) {
         // Motif qui boucle a l'infini sur 2 mini-cycles de meme intensite :
         // la LED reste donc allumee en continu.
         pattern.baseMiniCycleDuration = 0xF;   // 187,5 ms
@@ -86,21 +117,21 @@ static int apply(void) {
         hidsysGetUniquePadType(ids[i], &type);
         hidsysGetUniquePadInterface(ids[i], &itf);
         Result rc = 0;
-        bool skip = type == HidsysUniquePadType_LeftController || type == HidsysUniquePadType_Embedded;
-        if (!skip) {
-            rc = hidsysSetNotificationLedPattern(&pattern, ids[i]);
-            if (R_FAILED(rc))  // 2e methode (firmware 9.0.0+) : timeout tres long
-                rc = hidsysSetNotificationLedPatternWithTimeout(&pattern, ids[i], 365ULL * 24 * 3600 * 1000000000ULL);
-            if (R_FAILED(rc)) g_last_rc = rc; else lit++;
-        }
+        const char *method = "";
+        bool skip = type == HidsysUniquePadType_LeftController;  // seul pad sans LED HOME
+        if (!skip) rc = send_pattern(&pattern, ids[i], &method);
+        if (!skip) { if (R_FAILED(rc)) g_last_rc = rc; else lit++; }
         if (g_ndiag < 8) {
             static const char *types[] = {"Integree", "Manette Pro", "Joy-Con droit", "Joy-Con gauche", "Debug"};
             const char *liaison = itf == HidNpadInterfaceType_Bluetooth ? "Bluetooth" :
-                                  itf == HidNpadInterfaceType_Rail ? "Rail (fixe sur la console)" :
-                                  itf == HidNpadInterfaceType_USB ? "USB" : "?";
-            snprintf(g_diag[g_ndiag++], sizeof(g_diag[0]), "  %-15s %-27s %s",
-                     type <= 4 ? types[type] : "?", liaison,
-                     skip ? "pas de LED HOME" : R_SUCCEEDED(rc) ? "OK" : "refuse");
+                                  itf == HidNpadInterfaceType_Rail ? "Rail" :
+                                  itf == HidNpadInterfaceType_USB ? "USB" : "Interne";
+            char res[48];
+            if (skip) snprintf(res, sizeof(res), "pas de LED HOME");
+            else if (R_SUCCEEDED(rc)) snprintf(res, sizeof(res), "OK (%s)", method);
+            else snprintf(res, sizeof(res), "refuse 0x%x", rc);
+            snprintf(g_diag[g_ndiag++], sizeof(g_diag[0]), "  %-15s %-10s %s",
+                     type <= 4 ? types[type] : "?", liaison, res);
         }
     }
     (void)lit;
@@ -109,7 +140,7 @@ static int apply(void) {
 
 static void draw(int pads, const char *msg) {
     consoleClear();
-    printf("\x1b[1;1H\x1b[36m=== HomeLED v1.2.0 ===\x1b[0m\n\n");
+    printf("\x1b[1;1H\x1b[36m=== HomeLED v1.3.0 ===\x1b[0m\n\n");
     printf("LED du bouton HOME : %s\n",
            g_on ? "\x1b[32mACTIVEE\x1b[0m" : "\x1b[31mDESACTIVEE\x1b[0m");
     printf("Intensite          : %3d%%  ", g_level * 100 / 15);
@@ -122,10 +153,9 @@ static void draw(int pads, const char *msg) {
 
     printf("\n  A          Activer / desactiver\n");
     printf("  Haut/Bas   Regler l'intensite\n");
+    printf("  Y          Test : faire respirer la LED\n");
     printf("  +          Quitter (l'etat est conserve)\n");
 
-    printf("\n\x1b[33mEn mode portable (Joy-Con fixes), la LED peut etre refusee :\n"
-           "detachez le Joy-Con droit ou utilisez une manette Pro.\x1b[0m\n");
     printf("\x1b[33mNote : apres une mise en veille ou une reconnexion\n"
            "de manette, relancez HomeLED pour reappliquer.\x1b[0m\n");
 
@@ -173,6 +203,13 @@ int main(int argc, char *argv[]) {
         if ((down & (HidNpadButton_Down | HidNpadButton_StickLDown)) && g_level > 1) {
             g_level--;
             changed = true;
+        }
+
+        if (down & HidNpadButton_Y) {
+            g_test = true;
+            pads = apply();
+            g_test = false;
+            draw(pads, "Test envoye : la LED doit s'allumer et s'eteindre doucement.\nAppuyez sur A pour revenir au mode fixe.");
         }
 
         if (changed) {

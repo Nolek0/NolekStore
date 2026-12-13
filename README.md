@@ -37,6 +37,6 @@ Règles d'installation :
 ## Code source
 
 - `src/NolekStore/` : l'installateur (libnx, SDL2, curl, jansson)
-- `src/HomeLED/` : allume en permanence la LED du bouton HOME (Joy-Con droit ou manette Pro ; la Switch Lite n'a pas de LED sur sa touche HOME)
+- `src/HomeLED/` : allume en permanence la LED du bouton HOME (Switch Lite, Joy-Con droit, manette Pro)
 
 Compilation (devkitPro) : `tools/build.sh <appli>` compile et copie le `.nro` dans `apps/<appli>/`.
