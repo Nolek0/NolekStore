@@ -35,6 +35,8 @@ static void save_state(void) {
 // Applique l'etat courant a toutes les manettes connectees.
 // Renvoie le nombre de manettes touchees, ou -1 en cas d'erreur.
 static Result g_last_rc = 0;
+static char g_diag[8][96];
+static int g_ndiag = 0;
 
 static int apply(void) {
     HidsysNotificationLedPattern pattern;
@@ -74,18 +76,40 @@ static int apply(void) {
     if (count == 0) return -1;
 
     // Sans timeout : le motif reste actif apres la fermeture de l'appli.
-    // Le systeme ignore les manettes sans LED HOME (ex. Joy-Con gauche).
+    // Seuls le Joy-Con droit et la manette Pro ont une LED HOME.
     g_last_rc = 0;
+    g_ndiag = 0;
+    int lit = 0;
     for (s32 i = 0; i < count; i++) {
-        Result rc = hidsysSetNotificationLedPattern(&pattern, ids[i]);
-        if (R_FAILED(rc)) g_last_rc = rc;
+        HidsysUniquePadType type = HidsysUniquePadType_Embedded;
+        HidNpadInterfaceType itf = 0;
+        hidsysGetUniquePadType(ids[i], &type);
+        hidsysGetUniquePadInterface(ids[i], &itf);
+        Result rc = 0;
+        bool skip = type == HidsysUniquePadType_LeftController || type == HidsysUniquePadType_Embedded;
+        if (!skip) {
+            rc = hidsysSetNotificationLedPattern(&pattern, ids[i]);
+            if (R_FAILED(rc))  // 2e methode (firmware 9.0.0+) : timeout tres long
+                rc = hidsysSetNotificationLedPatternWithTimeout(&pattern, ids[i], 365ULL * 24 * 3600 * 1000000000ULL);
+            if (R_FAILED(rc)) g_last_rc = rc; else lit++;
+        }
+        if (g_ndiag < 8) {
+            static const char *types[] = {"Integree", "Manette Pro", "Joy-Con droit", "Joy-Con gauche", "Debug"};
+            const char *liaison = itf == HidNpadInterfaceType_Bluetooth ? "Bluetooth" :
+                                  itf == HidNpadInterfaceType_Rail ? "Rail (fixe sur la console)" :
+                                  itf == HidNpadInterfaceType_USB ? "USB" : "?";
+            snprintf(g_diag[g_ndiag++], sizeof(g_diag[0]), "  %-15s %-27s %s",
+                     type <= 4 ? types[type] : "?", liaison,
+                     skip ? "pas de LED HOME" : R_SUCCEEDED(rc) ? "OK" : "refuse");
+        }
     }
+    (void)lit;
     return count;
 }
 
 static void draw(int pads, const char *msg) {
     consoleClear();
-    printf("\x1b[1;1H\x1b[36m=== HomeLED v1.1.0 ===\x1b[0m\n\n");
+    printf("\x1b[1;1H\x1b[36m=== HomeLED v1.2.0 ===\x1b[0m\n\n");
     printf("LED du bouton HOME : %s\n",
            g_on ? "\x1b[32mACTIVEE\x1b[0m" : "\x1b[31mDESACTIVEE\x1b[0m");
     printf("Intensite          : %3d%%  ", g_level * 100 / 15);
@@ -93,13 +117,16 @@ static void draw(int pads, const char *msg) {
     printf("\n");
     if (pads >= 0) printf("Manettes detectees : %d\n", pads);
     else           printf("\x1b[31mErreur : manettes introuvables\x1b[0m\n");
+    for (int i = 0; i < g_ndiag; i++) printf("%s\n", g_diag[i]);
     if (g_last_rc) printf("\x1b[31mCode d'erreur LED : 0x%x\x1b[0m\n", g_last_rc);
 
     printf("\n  A          Activer / desactiver\n");
     printf("  Haut/Bas   Regler l'intensite\n");
     printf("  +          Quitter (l'etat est conserve)\n");
 
-    printf("\n\x1b[33mNote : apres une mise en veille ou une reconnexion\n"
+    printf("\n\x1b[33mEn mode portable (Joy-Con fixes), la LED peut etre refusee :\n"
+           "detachez le Joy-Con droit ou utilisez une manette Pro.\x1b[0m\n");
+    printf("\x1b[33mNote : apres une mise en veille ou une reconnexion\n"
            "de manette, relancez HomeLED pour reappliquer.\x1b[0m\n");
 
     if (msg) printf("\n%s\n", msg);
