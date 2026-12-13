@@ -34,34 +34,58 @@ static void save_state(void) {
 
 // Applique l'etat courant a toutes les manettes connectees.
 // Renvoie le nombre de manettes touchees, ou -1 en cas d'erreur.
+static Result g_last_rc = 0;
+
 static int apply(void) {
     HidsysNotificationLedPattern pattern;
     memset(&pattern, 0, sizeof(pattern)); // tout a 0 = LED eteinte
 
     if (g_on) {
-        // baseMiniCycleDuration = 0 et totalFullCycles = 0 :
-        // la LED fait un premier mini-cycle puis reste allumee a startIntensity.
+        // Motif qui boucle a l'infini sur 2 mini-cycles de meme intensite :
+        // la LED reste donc allumee en continu.
+        pattern.baseMiniCycleDuration = 0xF;   // 187,5 ms
+        pattern.totalMiniCycles = 0x1;         // 2 mini-cycles
+        pattern.totalFullCycles = 0x0;         // repetition infinie
         pattern.startIntensity = g_level;
-        pattern.miniCycles[0].ledIntensity = g_level;
+        for (int i = 0; i < 2; i++) {
+            pattern.miniCycles[i].ledIntensity = g_level;
+            pattern.miniCycles[i].transitionSteps = 0x0;
+            pattern.miniCycles[i].finalStepDuration = 0xF;
+        }
     }
 
+    // Recupere les manettes de chaque joueur + mode portable, sans doublon.
+    static const HidNpadIdType npads[] = {
+        HidNpadIdType_Handheld, HidNpadIdType_No1, HidNpadIdType_No2, HidNpadIdType_No3,
+        HidNpadIdType_No4, HidNpadIdType_No5, HidNpadIdType_No6, HidNpadIdType_No7, HidNpadIdType_No8,
+    };
     HidsysUniquePadId ids[MAX_PADS];
-    s32 total = 0;
-    memset(ids, 0, sizeof(ids));
-    if (R_FAILED(hidsysGetUniquePadIds(ids, MAX_PADS, &total)))
-        return -1;
+    s32 count = 0;
+    for (size_t n = 0; n < sizeof(npads) / sizeof(npads[0]); n++) {
+        HidsysUniquePadId tmp[2] = {0};
+        s32 total = 0;
+        if (R_FAILED(hidsysGetUniquePadsFromNpad(npads[n], tmp, 2, &total))) continue;
+        for (s32 i = 0; i < total && count < MAX_PADS; i++) {
+            bool dup = false;
+            for (s32 j = 0; j < count; j++) dup |= ids[j].id == tmp[i].id;
+            if (!dup) ids[count++] = tmp[i];
+        }
+    }
+    if (count == 0) return -1;
 
     // Sans timeout : le motif reste actif apres la fermeture de l'appli.
     // Le systeme ignore les manettes sans LED HOME (ex. Joy-Con gauche).
-    for (s32 i = 0; i < total; i++)
-        hidsysSetNotificationLedPattern(&pattern, ids[i]);
-
-    return total;
+    g_last_rc = 0;
+    for (s32 i = 0; i < count; i++) {
+        Result rc = hidsysSetNotificationLedPattern(&pattern, ids[i]);
+        if (R_FAILED(rc)) g_last_rc = rc;
+    }
+    return count;
 }
 
 static void draw(int pads, const char *msg) {
     consoleClear();
-    printf("\x1b[1;1H\x1b[36m=== HomeLED v1.0.0 ===\x1b[0m\n\n");
+    printf("\x1b[1;1H\x1b[36m=== HomeLED v1.1.0 ===\x1b[0m\n\n");
     printf("LED du bouton HOME : %s\n",
            g_on ? "\x1b[32mACTIVEE\x1b[0m" : "\x1b[31mDESACTIVEE\x1b[0m");
     printf("Intensite          : %3d%%  ", g_level * 100 / 15);
@@ -69,6 +93,7 @@ static void draw(int pads, const char *msg) {
     printf("\n");
     if (pads >= 0) printf("Manettes detectees : %d\n", pads);
     else           printf("\x1b[31mErreur : manettes introuvables\x1b[0m\n");
+    if (g_last_rc) printf("\x1b[31mCode d'erreur LED : 0x%x\x1b[0m\n", g_last_rc);
 
     printf("\n  A          Activer / desactiver\n");
     printf("  Haut/Bas   Regler l'intensite\n");
