@@ -12,10 +12,28 @@
       "hash": "cbbea3949f606ac5de6c75d3fbf6bf11ac4762bbf107c749b381364312277203",
       "files": [
         {
-          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/main/apps/HomeLED/HomeLED.nro",
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/ae7244f7509f20def0b207387e5f251e43ff6ae1/apps/HomeLED/HomeLED.nro",
           "path": "/switch/HomeLED/HomeLED.nro",
           "size": 284869,
           "sha256": "ab789d5582ac1c1fbfd4126ff5050b2dc1ca5d0189f84bdabb8c76b1d1b47d0d"
+        }
+      ]
+    },
+    {
+      "id": "NolekStore",
+      "name": "NolekStore",
+      "author": "Nolek",
+      "version": "1.0.0",
+      "category": "Outils",
+      "description": "L'installateur lui-meme : liste les homebrews du depot GitHub Nolek0/NolekStore et les installe, met a jour ou desinstalle depuis la Switch.",
+      "size": 743621,
+      "hash": "a0e79175d7804a024ec8c23e1c29fca61985f632c6aa9db79986e9d955ff246e",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/ae7244f7509f20def0b207387e5f251e43ff6ae1/apps/NolekStore/NolekStore.nro",
+          "path": "/switch/NolekStore/NolekStore.nro",
+          "size": 743621,
+          "sha256": "e81b48860c22ea3d53eb0e7e6048ed61131fa1f07a92f950f436e1f7d8a74163"
         }
       ]
     }
