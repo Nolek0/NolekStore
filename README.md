@@ -12,9 +12,10 @@ Mes homebrews Switch, installables directement depuis la console avec **NolekSto
 
 | Touche | Action |
 | --- | --- |
-| Haut / Bas | Choisir une appli (Gauche / Droite : page) |
+| Croix / stick | Choisir une appli (ou touche l'écran) |
+| L / R | Onglets : Toutes, Installées, Mises à jour |
 | A | Installer ou mettre à jour |
-| X (deux fois) | Désinstaller |
+| X | Désinstaller (avec confirmation) |
 | Y | Actualiser le catalogue |
 | B | Annuler un téléchargement |
 | + | Quitter |
@@ -29,12 +30,13 @@ Règles d'installation :
 
 - `apps/<id>/fichier` → `sdmc:/switch/<id>/fichier`
 - `apps/<id>/sd/chemin/fichier` → `sdmc:/chemin/fichier` (pour les sysmodules, configs, overlays…)
+- `apps/<id>/icon.jpg` (facultatif) : icône affichée dans le store ; sinon celle du `.nro` est utilisée.
 - `apps/<id>/info.json` (facultatif) : `name`, `author`, `version`, `category`, `description`.
   Sans ces champs, le nom, l'auteur et la version sont lus dans le `.nro`.
 
 ## Code source
 
-- `src/NolekStore/` : l'installateur (libnx, curl, jansson)
-- `src/HomeLED/` : allume en permanence la LED du bouton HOME
+- `src/NolekStore/` : l'installateur (libnx, SDL2, curl, jansson)
+- `src/HomeLED/` : allume en permanence la LED du bouton HOME (Joy-Con droit ou manette Pro ; la Switch Lite n'a pas de LED sur sa touche HOME)
 
-Compilation (devkitPro, dans un chemin **sans espaces**) : `make -C src/<appli>`, puis copie le `.nro` dans `apps/<appli>/`.
+Compilation (devkitPro) : `tools/build.sh <appli>` compile et copie le `.nro` dans `apps/<appli>/`.
