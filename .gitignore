@@ -1,0 +1,6 @@
+build/
+*.elf
+*.nacp
+*.map
+*.part
+.DS_Store

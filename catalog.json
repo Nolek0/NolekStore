@@ -1,0 +1,23 @@
+{
+  "repo": "Nolek0/NolekStore",
+  "apps": [
+    {
+      "id": "HomeLED",
+      "name": "HomeLED",
+      "author": "Homebrew",
+      "version": "1.0.0",
+      "category": "Outils",
+      "description": "Allume ou eteint en permanence la LED du bouton HOME (Joy-Con droit, manette Pro). Intensite reglable.",
+      "size": 284869,
+      "hash": "cbbea3949f606ac5de6c75d3fbf6bf11ac4762bbf107c749b381364312277203",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/main/apps/HomeLED/HomeLED.nro",
+          "path": "/switch/HomeLED/HomeLED.nro",
+          "size": 284869,
+          "sha256": "ab789d5582ac1c1fbfd4126ff5050b2dc1ca5d0189f84bdabb8c76b1d1b47d0d"
+        }
+      ]
+    }
+  ]
+}
