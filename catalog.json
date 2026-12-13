@@ -5,17 +5,21 @@
       "id": "HomeLED",
       "name": "HomeLED",
       "author": "Nolek",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "category": "Outils",
       "description": "Allume ou eteint en permanence la LED du bouton HOME (Joy-Con droit, manette Pro). Intensite reglable.",
-      "size": 284869,
-      "hash": "260d098d4537027f559d4b163e9bb29af9c99201e276d5a8f5338822da82f7a8",
+      "size": 294242,
+      "icon": {
+        "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/main/icons/HomeLED.jpg?v=cbcfd0c264fa",
+        "sha256": "cbcfd0c264fa84b92362fe195d6ba5cef961d6649d588363c50d0b22d9f86357"
+      },
+      "hash": "2c438375861d3a1424ce095a2f70b30078dc960a80c89a15ba32a707e8982cb9",
       "files": [
         {
-          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/ca3b9a3d899ebab6d2870aec3ac696168a822c96/apps/HomeLED/HomeLED.nro",
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/7b23ae5406d75cff05df0212b4ac9d6da2358b2a/apps/HomeLED/HomeLED.nro",
           "path": "/switch/HomeLED/HomeLED.nro",
-          "size": 284869,
-          "sha256": "5290eade8ec305aac6ae40eeb9d10706a620a8299d9c36c1eff98b6a3e789255"
+          "size": 294242,
+          "sha256": "c73b2e94e2e01a68518ce759440cb7659868b0d3d206652abe329638b65b8781"
         }
       ]
     },
@@ -27,10 +31,14 @@
       "category": "Outils",
       "description": "L'installateur lui-meme : liste les homebrews du depot GitHub Nolek0/NolekStore et les installe, met a jour ou desinstalle depuis la Switch.",
       "size": 743621,
+      "icon": {
+        "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/main/icons/NolekStore.jpg?v=0b942950df9f",
+        "sha256": "0b942950df9fb30f08336b681e24a3ceeeaa6f0915d7dd404d5ebb9bd4e15214"
+      },
       "hash": "a0e79175d7804a024ec8c23e1c29fca61985f632c6aa9db79986e9d955ff246e",
       "files": [
         {
-          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/ca3b9a3d899ebab6d2870aec3ac696168a822c96/apps/NolekStore/NolekStore.nro",
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/7b23ae5406d75cff05df0212b4ac9d6da2358b2a/apps/NolekStore/NolekStore.nro",
           "path": "/switch/NolekStore/NolekStore.nro",
           "size": 743621,
           "sha256": "e81b48860c22ea3d53eb0e7e6048ed61131fa1f07a92f950f436e1f7d8a74163"
