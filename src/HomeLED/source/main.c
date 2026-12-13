@@ -13,20 +13,26 @@
 #define MAX_PADS 16
 #define SYS_TID  0x420000000000484CULL
 #define SYS_NSP  "sdmc:/atmosphere/contents/420000000000484C/exefs.nsp"
+#define SYS_VERSION_FILE CFG_DIR "/module_version.txt"
+#define SYS_VERSION      "2.1"   // doit correspondre a MODULE_VERSION dans HomeLED-sys
 
 static bool g_is_lite = false;
 
 static bool g_on = false;
 static int  g_level = 15; // intensite 1..15 (15 = 100%)
 static bool g_test = false; // motif "respiration" de test
+static bool g_flash = false;     // Lite : fondu quand on appuie sur HOME
+static bool g_autostart = true;  // Lite : appliquer le reglage au demarrage de la console
 
 static void load_state(void) {
     FILE *f = fopen(CFG_FILE, "r");
     if (!f) return;
-    int on = 0, lvl = 15;
-    if (fscanf(f, "%d %d", &on, &lvl) == 2) {
+    int on = 0, lvl = 15, flash = 0, autostart = 1;
+    if (fscanf(f, "%d %d %d %d", &on, &lvl, &flash, &autostart) >= 2) {
         g_on = on != 0;
         if (lvl >= 1 && lvl <= 15) g_level = lvl;
+        g_flash = flash != 0;
+        g_autostart = autostart != 0;
     }
     fclose(f);
 }
@@ -36,7 +42,7 @@ static void save_state(void) {
     mkdir(CFG_DIR, 0777);
     FILE *f = fopen(CFG_FILE, "w");
     if (!f) return;
-    fprintf(f, "%d %d\n", g_on ? 1 : 0, g_level);
+    fprintf(f, "%d %d %d %d\n", g_on ? 1 : 0, g_level, g_flash ? 1 : 0, g_autostart ? 1 : 0);
     fclose(f);
 }
 
@@ -173,7 +179,7 @@ static Result g_sys_rc = 0;
 
 static void draw(int pads, const char *msg) {
     consoleClear();
-    printf("\x1b[1;1H\x1b[36m=== HomeLED v2.0.0 ===\x1b[0m\n\n");
+    printf("\x1b[1;1H\x1b[36m=== HomeLED v2.1.0 ===\x1b[0m\n\n");
     if (g_is_lite) {
         struct stat st;
         bool installed = stat(SYS_NSP, &st) == 0;
@@ -186,6 +192,10 @@ static void draw(int pads, const char *msg) {
     }
     printf("LED du bouton HOME : %s\n",
            g_on ? "\x1b[32mACTIVEE\x1b[0m" : "\x1b[31mDESACTIVEE\x1b[0m");
+    if (g_is_lite) {
+        printf("Fondu sur HOME     : %s\n", g_flash ? "\x1b[32mACTIVE\x1b[0m" : "\x1b[31mDESACTIVE\x1b[0m");
+        printf("Au demarrage       : %s\n", g_autostart ? "\x1b[32mreglage applique\x1b[0m" : "\x1b[31mLED eteinte\x1b[0m");
+    }
     printf("Intensite          : %3d%%  ", g_level * 100 / 15);
     for (int i = 1; i <= 15; i++) printf(i <= g_level ? "#" : "-");
     printf("\n");
@@ -196,8 +206,13 @@ static void draw(int pads, const char *msg) {
 
     printf("\n  A          Activer / desactiver\n");
     printf("  Haut/Bas   Regler l'intensite\n");
-    if (g_is_lite) printf("  Y          Redemarrer le module LED\n");
-    else           printf("  Y          Test : faire respirer la LED\n");
+    if (g_is_lite) {
+        printf("  X          Fondu quand on appuie sur HOME\n");
+        printf("  Y          Appliquer au demarrage de la console\n");
+        printf("  -          Redemarrer le module LED\n");
+    } else {
+        printf("  Y          Test : faire respirer la LED\n");
+    }
     printf("  +          Quitter (l'etat est conserve)\n");
 
     if (g_is_lite)
@@ -242,7 +257,12 @@ int main(int argc, char *argv[]) {
     load_state();
     if (g_is_lite) {
         save_state();  // le module lit ce fichier
-        g_sys_rc = sys_start(false);
+        // ancien module encore en memoire apres une mise a jour : on le remplace
+        char ver[16] = "";
+        FILE *vf = fopen(SYS_VERSION_FILE, "r");
+        if (vf) { if (!fgets(ver, sizeof(ver), vf)) ver[0] = 0; fclose(vf); }
+        ver[strcspn(ver, "\r\n")] = 0;
+        g_sys_rc = sys_start(strcmp(ver, SYS_VERSION) != 0);
     }
     int pads = apply(); // reapplique l'etat memorise au lancement
     draw(pads, NULL);
@@ -267,11 +287,19 @@ int main(int argc, char *argv[]) {
             changed = true;
         }
 
-        if ((down & HidNpadButton_Y) && g_is_lite) {
+        if (g_is_lite && (down & HidNpadButton_X)) {
+            g_flash = !g_flash;
+            changed = true;
+        }
+        if (g_is_lite && (down & HidNpadButton_Y)) {
+            g_autostart = !g_autostart;
+            changed = true;
+        }
+        if ((down & HidNpadButton_Minus) && g_is_lite) {
             save_state();
             g_sys_rc = sys_start(true);
             draw(pads, R_SUCCEEDED(g_sys_rc) ? "Module LED redemarre." : "Impossible de redemarrer le module.");
-        } else if (down & HidNpadButton_Y) {
+        } else if ((down & HidNpadButton_Y) && !g_is_lite) {
             g_test = true;
             pads = apply();
             g_test = false;
@@ -280,6 +308,7 @@ int main(int argc, char *argv[]) {
 
         if (changed) {
             save_state();
+            if (g_is_lite && !sys_running()) g_sys_rc = sys_start(false);
             pads = apply();
             draw(pads, NULL);
         }
