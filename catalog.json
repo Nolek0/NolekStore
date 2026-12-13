@@ -16,7 +16,7 @@
       "hash": "2c438375861d3a1424ce095a2f70b30078dc960a80c89a15ba32a707e8982cb9",
       "files": [
         {
-          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/7b23ae5406d75cff05df0212b4ac9d6da2358b2a/apps/HomeLED/HomeLED.nro",
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/28e2e0107764462cafb68f2b013ab75af8f459c3/apps/HomeLED/HomeLED.nro",
           "path": "/switch/HomeLED/HomeLED.nro",
           "size": 294242,
           "sha256": "c73b2e94e2e01a68518ce759440cb7659868b0d3d206652abe329638b65b8781"
@@ -27,21 +27,21 @@
       "id": "NolekStore",
       "name": "NolekStore",
       "author": "Nolek",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "category": "Outils",
       "description": "L'installateur lui-meme : liste les homebrews du depot GitHub Nolek0/NolekStore et les installe, met a jour ou desinstalle depuis la Switch.",
-      "size": 743621,
+      "size": 9432652,
       "icon": {
-        "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/main/icons/NolekStore.jpg?v=0b942950df9f",
-        "sha256": "0b942950df9fb30f08336b681e24a3ceeeaa6f0915d7dd404d5ebb9bd4e15214"
+        "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/main/icons/NolekStore.jpg?v=0a3aeaf762e0",
+        "sha256": "0a3aeaf762e0aea34182fa69b072aba6d0bc44990546071e67656a36d6963b49"
       },
-      "hash": "a0e79175d7804a024ec8c23e1c29fca61985f632c6aa9db79986e9d955ff246e",
+      "hash": "8f4e3e59bec206328537a3e1336f3d927a25434c6187d28fb097a12ad8a35b8f",
       "files": [
         {
-          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/7b23ae5406d75cff05df0212b4ac9d6da2358b2a/apps/NolekStore/NolekStore.nro",
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/28e2e0107764462cafb68f2b013ab75af8f459c3/apps/NolekStore/NolekStore.nro",
           "path": "/switch/NolekStore/NolekStore.nro",
-          "size": 743621,
-          "sha256": "e81b48860c22ea3d53eb0e7e6048ed61131fa1f07a92f950f436e1f7d8a74163"
+          "size": 9432652,
+          "sha256": "7d176813546c25a725f18c4b9099a19997eccbf3c59bf10cecd69f49c8b272c0"
         }
       ]
     }
