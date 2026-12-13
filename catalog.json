@@ -5,21 +5,39 @@
       "id": "HomeLED",
       "name": "HomeLED",
       "author": "Nolek",
-      "version": "1.3.0",
+      "version": "2.0.0",
       "category": "Outils",
-      "description": "Allume ou eteint en permanence la LED du bouton HOME (Joy-Con droit, manette Pro). Intensite reglable.",
-      "size": 294242,
+      "description": "Allume en permanence la LED de la touche HOME, intensite reglable. Switch Lite : un module systeme garde la LED allumee meme apres avoir quitte l'appli et apres un redemarrage. Marche aussi avec le Joy-Con droit et la manette Pro.",
+      "size": 398656,
       "icon": {
         "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/main/icons/HomeLED.jpg?v=cbcfd0c264fa",
         "sha256": "cbcfd0c264fa84b92362fe195d6ba5cef961d6649d588363c50d0b22d9f86357"
       },
-      "hash": "7e41423858edcbe38e460c9f7e6b810d4ece30abe3631e894528ecb729b67e19",
+      "hash": "fab689d03e59419e483690eb826fe81b10a6b892072284f9d2caacd838ed95ea",
       "files": [
         {
-          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/786c307d1ee49e52b45fc8a384fa00411da4bc69/apps/HomeLED/HomeLED.nro",
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/1a07a7819806a984e562f41670d8c79dd056ef94/apps/HomeLED/HomeLED.nro",
           "path": "/switch/HomeLED/HomeLED.nro",
           "size": 294242,
-          "sha256": "0549f2d05c761fd3c1680ba926ee48f658a54a47fd65f91c8c52fc3d495340a2"
+          "sha256": "73157c5a9f87ab1d2efe5e328a003b8b58f3580864e7cbe96e66dd76334913e2"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/1a07a7819806a984e562f41670d8c79dd056ef94/apps/HomeLED/sd/atmosphere/contents/420000000000484C/exefs.nsp",
+          "path": "/atmosphere/contents/420000000000484C/exefs.nsp",
+          "size": 104333,
+          "sha256": "f4a3b216983839bced868a258f03df814994c0c5a66468506e2561936548a677"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/1a07a7819806a984e562f41670d8c79dd056ef94/apps/HomeLED/sd/atmosphere/contents/420000000000484C/toolbox.json",
+          "path": "/atmosphere/contents/420000000000484C/toolbox.json",
+          "size": 81,
+          "sha256": "48b80fcec0cd55956c11b4b5d637aab687c2ad12fb9aae80b4e2924d3f979bf5"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/1a07a7819806a984e562f41670d8c79dd056ef94/apps/HomeLED/sd/atmosphere/contents/420000000000484C/flags/boot2.flag",
+          "path": "/atmosphere/contents/420000000000484C/flags/boot2.flag",
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
       ]
     },
@@ -38,7 +56,7 @@
       "hash": "8f4e3e59bec206328537a3e1336f3d927a25434c6187d28fb097a12ad8a35b8f",
       "files": [
         {
-          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/786c307d1ee49e52b45fc8a384fa00411da4bc69/apps/NolekStore/NolekStore.nro",
+          "url": "https://raw.githubusercontent.com/Nolek0/NolekStore/1a07a7819806a984e562f41670d8c79dd056ef94/apps/NolekStore/NolekStore.nro",
           "path": "/switch/NolekStore/NolekStore.nro",
           "size": 9432652,
           "sha256": "7d176813546c25a725f18c4b9099a19997eccbf3c59bf10cecd69f49c8b272c0"
