@@ -40,7 +40,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 TARGET		:=	$(notdir $(CURDIR))
 APP_TITLE	:=	HomeLED
 APP_AUTHOR	:=	Nolek
-APP_VERSION	:=	1.3.0
+APP_VERSION	:=	2.0.0
 BUILD		:=	build
 SOURCES		:=	source
 DATA		:=	data

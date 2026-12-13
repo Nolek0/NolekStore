@@ -1,5 +1,8 @@
-// HomeLED - allume/eteint en permanence la LED du bouton HOME
-// (Joy-Con droit, manette Pro et compatibles).
+// HomeLED - allume/eteint en permanence la LED du bouton HOME.
+// - Switch Lite : la LED est sur une broche GPIO ; le module systeme
+//   HomeLED-sys (programme 0x420000000000484C) la garde allumee et lit
+//   l'etat dans sdmc:/config/HomeLED/state.txt.
+// - Joy-Con droit / manette Pro : motif envoye via hid:sys.
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -8,6 +11,10 @@
 #define CFG_DIR  "sdmc:/config/HomeLED"
 #define CFG_FILE CFG_DIR "/state.txt"
 #define MAX_PADS 16
+#define SYS_TID  0x420000000000484CULL
+#define SYS_NSP  "sdmc:/atmosphere/contents/420000000000484C/exefs.nsp"
+
+static bool g_is_lite = false;
 
 static bool g_on = false;
 static int  g_level = 15; // intensite 1..15 (15 = 100%)
@@ -118,7 +125,9 @@ static int apply(void) {
         hidsysGetUniquePadInterface(ids[i], &itf);
         Result rc = 0;
         const char *method = "";
-        bool skip = type == HidsysUniquePadType_LeftController;  // seul pad sans LED HOME
+        // Joy-Con gauche : pas de LED. Touche integree de la Lite : geree par le module GPIO.
+        bool skip = type == HidsysUniquePadType_LeftController ||
+                    (g_is_lite && type == HidsysUniquePadType_Embedded);
         if (!skip) rc = send_pattern(&pattern, ids[i], &method);
         if (!skip) { if (R_FAILED(rc)) g_last_rc = rc; else lit++; }
         if (g_ndiag < 8) {
@@ -127,7 +136,8 @@ static int apply(void) {
                                   itf == HidNpadInterfaceType_Rail ? "Rail" :
                                   itf == HidNpadInterfaceType_USB ? "USB" : "Interne";
             char res[48];
-            if (skip) snprintf(res, sizeof(res), "pas de LED HOME");
+            if (skip && type == HidsysUniquePadType_Embedded) snprintf(res, sizeof(res), "via le module LED");
+            else if (skip) snprintf(res, sizeof(res), "pas de LED HOME");
             else if (R_SUCCEEDED(rc)) snprintf(res, sizeof(res), "OK (%s)", method);
             else snprintf(res, sizeof(res), "refuse 0x%x", rc);
             snprintf(g_diag[g_ndiag++], sizeof(g_diag[0]), "  %-15s %-10s %s",
@@ -138,9 +148,42 @@ static int apply(void) {
     return count;
 }
 
+// ---------------------------------------------------------------- module Lite
+
+static bool sys_running(void) {
+    u64 pid = 0;
+    return R_SUCCEEDED(pmdmntGetProcessId(&pid, SYS_TID)) && pid != 0;
+}
+
+// Demarre le module s'il est installe mais pas lance (pas besoin de redemarrer).
+static Result sys_start(bool restart) {
+    struct stat st;
+    if (stat(SYS_NSP, &st) != 0) return MAKERESULT(Module_Libnx, LibnxError_NotFound);
+    if (restart && sys_running()) {
+        pmshellTerminateProgram(SYS_TID);
+        svcSleepThread(300000000ULL);
+    }
+    if (sys_running()) return 0;
+    NcmProgramLocation loc = {.program_id = SYS_TID, .storageID = NcmStorageId_None};
+    u64 pid = 0;
+    return pmshellLaunchProgram(0, &loc, &pid);
+}
+
+static Result g_sys_rc = 0;
+
 static void draw(int pads, const char *msg) {
     consoleClear();
-    printf("\x1b[1;1H\x1b[36m=== HomeLED v1.3.0 ===\x1b[0m\n\n");
+    printf("\x1b[1;1H\x1b[36m=== HomeLED v2.0.0 ===\x1b[0m\n\n");
+    if (g_is_lite) {
+        struct stat st;
+        bool installed = stat(SYS_NSP, &st) == 0;
+        bool running = sys_running();
+        printf("Switch Lite        : module LED %s\n",
+               running ? "\x1b[32mactif\x1b[0m" :
+               installed ? "\x1b[31marrete\x1b[0m" : "\x1b[31mnon installe\x1b[0m");
+        if (!installed) printf("\x1b[33m  Reinstallez HomeLED depuis NolekStore pour ajouter le module.\x1b[0m\n");
+        else if (!running && g_sys_rc) printf("\x1b[31m  Demarrage du module impossible : 0x%x\x1b[0m\n", g_sys_rc);
+    }
     printf("LED du bouton HOME : %s\n",
            g_on ? "\x1b[32mACTIVEE\x1b[0m" : "\x1b[31mDESACTIVEE\x1b[0m");
     printf("Intensite          : %3d%%  ", g_level * 100 / 15);
@@ -153,11 +196,16 @@ static void draw(int pads, const char *msg) {
 
     printf("\n  A          Activer / desactiver\n");
     printf("  Haut/Bas   Regler l'intensite\n");
-    printf("  Y          Test : faire respirer la LED\n");
+    if (g_is_lite) printf("  Y          Redemarrer le module LED\n");
+    else           printf("  Y          Test : faire respirer la LED\n");
     printf("  +          Quitter (l'etat est conserve)\n");
 
-    printf("\x1b[33mNote : apres une mise en veille ou une reconnexion\n"
-           "de manette, relancez HomeLED pour reappliquer.\x1b[0m\n");
+    if (g_is_lite)
+        printf("\n\x1b[33mSur la Lite, la LED reste allumee meme apres avoir quitte\n"
+               "HomeLED et apres un redemarrage (eteinte pendant la veille).\x1b[0m\n");
+    else
+        printf("\n\x1b[33mApres une mise en veille ou une reconnexion de manette,\n"
+               "relancez HomeLED pour reappliquer.\x1b[0m\n");
 
     if (msg) printf("\n%s\n", msg);
 }
@@ -181,7 +229,21 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
+    if (R_SUCCEEDED(setsysInitialize())) {
+        SetSysProductModel model;
+        if (R_SUCCEEDED(setsysGetProductModel(&model))) g_is_lite = model == SetSysProductModel_Hoag;
+        setsysExit();
+    }
+    if (g_is_lite) {
+        pmdmntInitialize();
+        pmshellInitialize();
+    }
+
     load_state();
+    if (g_is_lite) {
+        save_state();  // le module lit ce fichier
+        g_sys_rc = sys_start(false);
+    }
     int pads = apply(); // reapplique l'etat memorise au lancement
     draw(pads, NULL);
 
@@ -205,7 +267,11 @@ int main(int argc, char *argv[]) {
             changed = true;
         }
 
-        if (down & HidNpadButton_Y) {
+        if ((down & HidNpadButton_Y) && g_is_lite) {
+            save_state();
+            g_sys_rc = sys_start(true);
+            draw(pads, R_SUCCEEDED(g_sys_rc) ? "Module LED redemarre." : "Impossible de redemarrer le module.");
+        } else if (down & HidNpadButton_Y) {
             g_test = true;
             pads = apply();
             g_test = false;
@@ -213,14 +279,18 @@ int main(int argc, char *argv[]) {
         }
 
         if (changed) {
-            pads = apply();
             save_state();
+            pads = apply();
             draw(pads, NULL);
         }
 
         consoleUpdate(NULL);
     }
 
+    if (g_is_lite) {
+        pmshellExit();
+        pmdmntExit();
+    }
     hidsysExit();
     consoleExit(NULL);
     return 0;
